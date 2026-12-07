@@ -5,8 +5,8 @@ This is a diagnostic tool and a candidate fix for the Blitzkrieg desyncs (see
 **pins** the floating-point settings of the simulation at the start of every tick (see Pinning
 below). It does not patch the exe or any game file on disk.
 
-**All four players must run the same version with the same pin setting.** Perhaps one player pins and
-another does not. This alone can cause a desync.
+**All four players must run the same version with the same pin setting.** If one player pins and
+another does not, this alone can cause a desync.
 
 ## What it is
 
@@ -229,8 +229,8 @@ What to compare:
   the pin corrected it.
 - The `PIN` correction lines: if a PC has corrections, something changed the settings of the simulation thread.
   Note the time and any `MODULE+` line just before it.
-- The `INFO cpu:` line: Intel or AMD for each PC. Perhaps games still desync with the pin on and no corrections.
-  Then the cause is not the x87/SSE settings of the simulation thread. An example of another cause is a CPU difference in
+- The `INFO cpu:` line: Intel or AMD for each PC. If games still desync with the pin on and no corrections,
+  the cause is not the x87/SSE settings of the simulation thread. An example of another cause is a CPU difference in
   a math library.
 - The `SUMMARY` lines: the set of `cw/mx` pairs must be the same on all four PCs. It must not change
   during the game. Look first for a `CHANGED` line. Note the time, the thread
