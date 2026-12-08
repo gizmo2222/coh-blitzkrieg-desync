@@ -92,5 +92,5 @@ execution policy for this one run only.
 - The sync level appears in a log only if the player played a match in that session. A player who reached only
   the menu gets "(no sync level line ...)".
 - The script did not run yet on the PC of another player. The first zip from another player will show if the detection of the game folder and
-  the detection of the user folder work there. We assume that the attachment limit of Discord for free accounts is
+  the detection of the user folder work there. We assume that Discord's attachment limit for free accounts is
   10 MB.
