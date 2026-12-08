@@ -1,32 +1,31 @@
 # BK-collect: one script per player, one zip back
 
-Purpose: find out why Company of Heroes + Blitzkrieg desyncs by proving every player has the same game
-files, mod files, maps and settings. Each player runs the collector once; it writes a small zip to their
-Desktop; they send the zip over Discord; you consolidate the zips here and let Claude read the comparison.
+Purpose: find out why Company of Heroes + Blitzkrieg desyncs. The method is to prove that every player has the same game
+files, mod files, maps and settings. Each player runs the collector once. The collector writes a small zip to the
+Desktop of the player. The player sends the zip over Discord. You put the zips together here and let Claude read the comparison.
 
 ## What each player does
 
-1. Unzip the `BK-collect` folder anywhere (Desktop is fine). It holds `BK-collect.cmd`, `BK-collect.ps1`,
-   `BK-compare.ps1`, this file.
-2. Double-click **BK-collect.cmd**. A console window shows progress for about 1 to 2 minutes (the time is
-   spent hashing the 2.5 GB mod folder and the sim-relevant base-game archives). No admin rights needed.
-3. The zip appears on the Desktop as `BK-report-<ComputerName>-<date>.zip`, normally 1 to 5 MB.
-   Attach it in Discord. If the script says it is over 10 MB, re-run with the replay left out and send
-   the replay by other means:
+1. Unzip the `BK-collect` folder to any place (the Desktop is correct). The folder holds `BK-collect.cmd`, `BK-collect.ps1`,
+   `BK-compare.ps1` and this file.
+2. Double-click **BK-collect.cmd**. A console window shows the progress for approximately 1 to 2 minutes. The script
+   hashes the 2.5 GB mod folder and the base-game archives that are relevant to the simulation. You do not need administrator rights.
+3. The zip appears on the Desktop as `BK-report-<ComputerName>-<date>.zip`. It is normally 1 to 5 MB.
+   Attach it in Discord.
+
+If the script says that the zip is more than 10 MB, run the script again without the replay. Send the replay by other means:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\BK-collect.ps1 -NoReplay
 ```
 
-If the game is not found automatically (unusual Steam library), the script asks for the folder, or pass it:
+If the script does not find the game automatically (for example, with an unusual Steam library), it asks for the folder. You can also give the folder to the script:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\BK-collect.ps1 -GamePath "D:\Games\Steam\steamapps\common\Company of Heroes Relaunch"
 ```
 
-`-Full` additionally hashes every base-game archive (art, sound, movies; adds several minutes, only needed
-if the normal run shows no difference and we still suspect the base install). `-LogDays N` changes how
-many days of logs are copied (default 14; the newest three of each log type are always included).
+The switch `-Full` also hashes every base-game archive (art, sound, movies). This adds several minutes. Use it only if the normal run shows no difference and we still suspect the base install. The switch `-LogDays N` changes the number of days of logs that the script copies. The default is 14. The script always includes the newest three logs of each log type.
 
 ## What the zip contains (tell players this before they send it)
 
@@ -38,56 +37,60 @@ many days of logs are copied (default 14; the newest three of each log type are 
 | `logs\` | `warnings.*`, `designmessages.*`, `datacrc.*` and other LogFiles newer than 14 days plus the newest 3 of each type (files over 25 MB skipped), `warnings.log`, any `SyncError*` dumps, and `log-summary.txt` with the lines that matter per game (sync level, host IP, mismatches, drops, CRC line) |
 | `replay\` | newest replays (`playback\temp.rec` and up to 2 more), under 40 MB each; `-NoReplay` omits |
 
-Privacy: the zip includes the computer name, the Windows user name, the Steam account id, local IP
-addresses, the in-game player name and the paths above. No passwords, no Steam credentials, nothing
-outside the game, its user folder and Steam's manifest files.
+Privacy: the zip includes these items:
+
+- the computer name, the Windows user name and the Steam account id
+- the local IP addresses and the in-game player name
+- the paths above
+
+The zip has no passwords and no Steam credentials. It has nothing
+from outside the game, its user folder and the Steam manifest files.
 
 ## Consolidating here
 
-Drop every player's zip into `reports\` at the repo root (create it; git ignores it) (keep the original `BK-report-*.zip` names), then:
+Put the zip of every player into `reports\` at the repo root. Create the folder if it does not exist. Git ignores it. Keep the original `BK-report-*.zip` names. Then run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\BK-collect\BK-compare.ps1
 ```
 
-It expands each zip to `reports\extracted\<zipname>\` and writes
-`reports\BK-compare-report.md` with:
+The script expands each zip to `reports\extracted\<zipname>\`. It writes
+`reports\BK-compare-report.md`. The report has these parts:
 
-1. key values side by side, **DIFF** on any row where players disagree (exe hash, DLL versions, build ids,
-   launch options, mod version, loose files, OneDrive, sync level, CRC, adapters);
-2. per file group: how many files are identical, and a row for every file missing on someone or differing
-   in hash or size, with size / first 8 hash characters / timestamp per player;
-3. each player's findings and errors;
-4. where the extracted raw files are, for digging into a specific player's logs.
+1. Key values side by side. A row has **DIFF** if players have different values. The values are: exe hash,
+   DLL versions, build ids, launch options, mod version, loose files, OneDrive, sync level, CRC, adapters.
+2. For each file group, the number of identical files. It also has a row for each file that is missing for a player. A file with a different hash or size also has a row. The row shows the size, the first 8 hash characters and the timestamp for each player.
+3. The findings and errors of each player.
+4. The place of the extracted raw files. Use them to look into the logs of a specific player.
 
-Then open Claude Code in the repo root and ask it to read `reports\BK-compare-report.md` (and, if
-needed, the `logs\log-summary.txt` of a specific player). Re-run the compare whenever a new zip arrives.
+Then open Claude Code in the repo root. Ask it to read `reports\BK-compare-report.md`. If necessary, also ask it to read the `logs\log-summary.txt` of a specific player. Run the compare again each time a new zip arrives.
 
-`-ReportDir` points at another folder; `-Out` names the markdown file.
+The switch `-ReportDir` points to another folder. The switch `-Out` gives the name of the markdown file.
 
 ## Sending the tool to players
+
+To package the tool, run:
 
 ```powershell
 Compress-Archive -Path ".\tools\BK-collect" -DestinationPath ".\BK-collect.zip" -Force
 ```
 
-Players need Windows PowerShell 5.1 (every Windows 10/11 has it). The `.cmd` wrapper bypasses the
+Players need Windows PowerShell 5.1. Every Windows 10 and Windows 11 has it. The `.cmd` wrapper bypasses the
 execution policy for this one run only.
 
 ## How the collector decides what to hash
 
-- All of `Blitzkrieg\` (mod archives, loose data, locale, module files): the mod is what the group
-  distributes by hand, so every byte counts.
-- Base game: `.sga` whose name contains Data, Attrib or Engine, plus every `.dll`, `.lua`, `.module`,
-  `.ini`, `.txt`. Art, sound, speech and movie archives only by size and date unless `-Full`.
-- Workshop maps: all hashed (a map that differs by one byte desyncs the game that uses it).
+- All of `Blitzkrieg\` (mod archives, loose data, locale, module files). The group distributes the mod by hand, so every byte counts.
+- Base game: the `.sga` files with Data, Attrib or Engine in the name, and every `.dll`, `.lua`, `.module`,
+  `.ini` and `.txt` file. For the art, sound, speech and movie archives, the script records only the size and the date. With `-Full`, it also hashes them.
+- Workshop maps: the script hashes all of them. A map that has a difference of one byte desyncs the game that uses it.
 
 ## Known limits
 
-- `game.exe.version` reads "The build server will stamp this field" on this build; the exe hash and size
+- On this build, `game.exe.version` shows "The build server will stamp this field". The exe hash and the size
   are the real identity.
-- The sync level only appears in a log when a match was played that session; a player who only reached
-  the menu shows "(no sync level line ...)".
-- Not yet run on another player's PC; the first foreign zip will tell whether game-folder detection and
-  the user-folder detection hold up there. Discord's attachment limit for free accounts is assumed to be
+- The sync level appears in a log only if the player played a match in that session. A player who reached only
+  the menu gets "(no sync level line ...)".
+- The script did not run yet on the PC of another player. The first zip from another player will show if the detection of the game folder and
+  the detection of the user folder work there. We assume that Discord's attachment limit for free accounts is
   10 MB.
