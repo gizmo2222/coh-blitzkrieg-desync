@@ -32,7 +32,42 @@ When a desync occurs, lines like this fill the `warnings.<date>.txt` file of the
 *** Squad command 45 sent from 1002 (Player C) but received by squad "sbps\races\axis\vehicles\halftrack_squad_kwk37" belonging to 1006 (CPU - Normal)
 ```
 
-The first such line shows the moment when the simulations diverged. A clean game has no such lines. It ends with `GameOverDialog - normal game ending (no sync errors)`.
+The first such line shows the moment when the simulations diverged. A clean game has no such lines, or it has only CPU-to-CPU lines and
+`(none)` lines that are identical on every PC (`findings\game-20261113-2200.md`). Every PC also logs the same
+`MOD -- Game Over at frame N`. Do not use `GameOverDialog - normal game ending (no sync errors)` as the check. The
+2026-11-17 desync ended with that line on all three PCs, but the game-over frames were different
+(`findings\game-20261117-1917.md`).
+
+### Which PC runs each CPU player
+
+Each CPU player's AI runs on one PC (station). The game gives the CPUs to the stations in turn (round-robin), in the order of the player IDs.
+The first CPU goes to station 1, which is always the host. The next CPU goes to station 2, then station 3.
+After the last station, the order starts again at station 1. There is no lobby setting for it. Three games showed this:
+
+- 2026-05-08, 2 PCs: 1004 on the host (PC-C), 1005 on PC-B. Each PC flagged the other PC's CPU.
+- 2026-11-07 18:40, 4 PCs: one CPU per PC (`findings\game-20261107-1840.md`).
+- 2026-11-17, 3 PCs: 1002 on station 3 (PC-B). The takeover at the end of the game confirmed this. By the rule, 1000 and 1003
+  were on the host (PC-C), and 1001 was on station 2 (PC-A).
+
+To find it in a log:
+
+- The station number of each PC is in `registered local station [N]`. The PC logs this line immediately before the mission starts.
+- A PC never flags commands from its own CPU.
+- When a PC leaves, the other PCs log `KillAllDropped ... Remote AI` for the CPUs that it ran.
+- `Type 1` / `Type 3` in `PopulateGameInfoInternal` show only which PC created the CPU slot. The host's log shows Type 1.
+  The logs of all other PCs show Type 3. These values do not show which PC runs that CPU.
+
+```powershell
+Get-ChildItem "$coh\LogFiles\warnings.*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | Select-String -Pattern 'registered local station|KillAllDropped|AI Simulation for player' | ForEach-Object { $_.Line.Trim() }
+```
+
+To control it:
+
+- If there is only one human PC, every CPU runs on that PC.
+- If there is only one CPU, it runs on the host.
+- If there are fewer CPUs than PCs, the stations with the highest numbers run no CPU. After the host, the stations
+  probably get their numbers in the order that the players joined the lobby. This is not confirmed.
+- To put the only AI on a suspect PC, make that PC the host. Then add one CPU.
 
 Known desync game: `warnings.2026-02-13.15-51-46.txt`. It was a 4v4 with CPUs. The first mismatch was at 16:33:46. The host dropped at 16:59:46.
 Clean games for comparison: 2026-02-15, 2026-02-17, 2026-04-03.
@@ -140,7 +175,7 @@ Get-ChildItem "$coh" -Recurse -File | Where-Object { $_.Attributes -band 0x40000
 
 The collector shows that the setups match. It cannot run these tests. Status on 2026-11-07: the game files and mod files
 match on all three PCs. The exception is `6p_RoadToCherbourg_rev2.sga` on the PC of Player B. To fix it, do a Steam verify of Blitzkrieg.
-The 2026-05-08 desync had Player C as host. Player C ran both CPUs. Player B also played. The map was 8p Infantry OP.
+The 2026-05-08 desync had Player C as host. Player C ran CPU 1004. Player B ran CPU 1005. The map was 8p Infantry OP.
 The desync started approximately 31 minutes into the game. The data CRCs were identical on both PCs.
 
 The desync on the evening of 2026-11-07 had 4 humans and 4 CPUs on Infantry OP. Player B was the host. The split followed the CPU vendor. The two Intel PCs (Player B, Player A) were on one side. The two AMD PCs (Player C, Player D) were on the other side. It happened approximately 29 minutes into the game. The files and CRCs were identical on all four PCs. For details and next tests, see `findings\game-20261107-1840.md`.
@@ -158,6 +193,17 @@ The desync on the evening of 2026-11-07 had 4 humans and 4 CPUs on Infantry OP. 
 ```powershell
 Get-ChildItem "$([Environment]::GetFolderPath('MyDocuments'))\My Games\Company of Heroes Relaunch\LogFiles\warnings.*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | Select-String -Pattern 'Max/Avg:' | Select-Object -Last 1 | ForEach-Object { $_.Line.Trim() }
 ```
+
+### Added 2026-11-17 after a pinned game desynced (`findings\game-20261117-1917.md`)
+
+The FPU pin was on, and there were zero corrections. PC-B (Win 10) split from PC-A and PC-C (Win 11) approximately 57 min into the game.
+This rules out the x87/SSE settings of the sim thread. Next, find out if the AI that a PC runs is part of the cause
+(see "Which PC runs each CPU player" above):
+
+- [ ] **Game F: no CPUs.** Use the same three PCs. Use only human players. Play for more than 60 minutes.
+- [ ] **Game G: one CPU on PC-B.** PC-B is the host, and there is one CPU. Thus PC-B runs the only AI. Then play the game again with PC-C as the host.
+  If only the games where PC-B runs the AI split, the AI is part of the cause. If both games split, the PC is the cause.
+- [ ] Save `playback\temp.rec` after each of these games.
 
 **After every test game**, write down these items: the date, the map, the host, the CPU slots, the length and the result (command 1). Do this if a desync occurred and if it did not.
 Every player of the game runs BK-collect on the same day. Do this before the next start of the game overwrites `temp.rec`. Then send the zip. After that, run `BK-compare.ps1` here. Player B runs BK-collect again right after the Steam verify. This makes sure that `6p_RoadToCherbourg_rev2.sga` now has the hash `BCEDF703...`.
@@ -229,4 +275,4 @@ Get-ChildItem "$coh" -Recurse -Filter 'SyncError*' | Select-Object FullName, Len
 
 Nobody has yet verified in a game that this build accepts the switch. The log line above is the check.
 
-Second question for them (added 2026-11-07): The module gives dropped players to the AI (`PlayerDropBehavior = aitakeover`). The 2026-05-08 desync centred on two CPU players that the host ran. It was on 8p Infantry OP, after 31 minutes. Are there known AI desyncs in 5.3.7 on 8-player maps or in long games? Is there a fix or a safe setting?
+Second question for them (added 2026-11-07): The module gives dropped players to the AI (`PlayerDropBehavior = aitakeover`). The 2026-05-08 desync centred on two CPU players. Each PC ran one of them. It was on 8p Infantry OP, after 31 minutes. Are there known AI desyncs in 5.3.7 on 8-player maps or in long games? Is there a fix or a safe setting?
