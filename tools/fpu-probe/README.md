@@ -185,7 +185,7 @@ Then make sure that the pin is on:
 Get-ChildItem "$logs\fpuprobe.*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName | Select-String 'PIN ' | Select-Object -First 3 }
 ```
 
-The first line must start with `PIN  on:`. When a match has started, a `PIN  first tick` line follows.
+The first line should start with `PIN  on:`. When a match has started, a `PIN  first tick` line follows.
 
 ### The alert
 
@@ -232,12 +232,12 @@ What to compare:
 - The `INFO cpu:` line: Intel or AMD for each PC. If games still desync with the pin on and no corrections,
   the cause is not the x87/SSE settings of the simulation thread. An example of another cause is a CPU difference in
   a math library.
-- The `SUMMARY` lines: the set of `cw/mx` pairs must be the same on all four PCs. It must not change
+- The `SUMMARY` lines: the set of `cw/mx` pairs should be the same on all four PCs. It should not change
   during the game. Look first for a `CHANGED` line. Note the time, the thread
   (`tid`, `start=`) and any `MODULE+` line just before it.
 - `pc24` or `pc53` on the thread that runs the simulation. Direct3D 9 normally sets `pc24` on the
   render thread. This is expected if it is the same on every PC.
-- `ftz` / `daz` in `mx`: all PCs must have them, or no PC must have them.
+- `ftz` / `daz` in `mx`: all PCs should have them, or no PC should have them.
 
 Baseline from the first run. The PC had an Intel Xeon E5-2667 v4, 16 logical CPUs and NVIDIA. The date was 2026-11-08, in the main menu.
 At +5.5 s the main thread (`start=RelicCOH.exe+28E6DA`) goes from `027F` (pc53) to `007F` (pc24).

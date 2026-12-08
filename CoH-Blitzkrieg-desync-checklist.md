@@ -114,7 +114,7 @@ Get-ChildItem "$coh\LogFiles\datacrc.*.txt" | Sort-Object LastWriteTime | Select
 
 Reference values from this PC on 2026-04-03: Total CRC `be086e18`, Blueprints `-1857718499`, Blueprints Attributes Count `60352`, Attributes `-874230631`.
 
-This command shows the mod DLL version line from the warnings log. The line must also be the same for all players:
+This command shows the mod DLL version line from the warnings log. The line should also be the same for all players:
 
 ```powershell
 Get-ChildItem "$coh\LogFiles\warnings.*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { Select-String -Path $_.FullName -Pattern 'CRC & Version Info|MOD -- Mounting|GAME -- Company Of Heroes' | ForEach-Object { $_.Line.Trim() } }
@@ -130,7 +130,7 @@ List the Workshop maps with size and date. Then compare the row for the map that
 Get-ChildItem "$coh\ww2\scenarios\subscriptions" -File | Sort-Object LastWriteTime -Descending | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
 ```
 
-This command shows the sizes of the mod archives. The sizes must be identical on every PC:
+This command shows the sizes of the mod archives. The sizes should be identical on every PC:
 
 ```powershell
 Get-ChildItem "$game\Blitzkrieg\Archives" -File | Select-Object Name, Length | Format-Table -AutoSize
@@ -188,7 +188,7 @@ The desync on the evening of 2026-11-07 had 4 humans and 4 CPUs on Infantry OP. 
 - [ ] **Game G: everyone has the same FPS cap.** This was researched on 2026-11-07. The evidence is two forum posts. Nobody confirmed them. One is a Blitzkrieg "Constant Desyncs" thread (Oct 2020, NVIDIA Max Frame Rate 45, "30 would help further"). The other is a base-game "Random game desync" thread (Mar 2025, "both players cap to 60, no desyncing"). Relic and BK made no statement. No mechanism is known.
   It fits the finding of 11-07 that something local leaked into the live sim. That thing was not in the recording. The game of 11-07 ran at very unequal speeds. The end-of-game `Max/Avg ... (fps=worst, avg)` line shows them: Player D 49/56, Player B 20/43, Player C 25/40, Player A 7/16.
   Test: All four players set the **same** cap in the GPU driver, not in the game. The cap is 30. Most PCs hold this level late in the game. For NVIDIA: NVIDIA Control Panel > Manage 3D settings > Program Settings > add `RelicCOH.exe` > Max Frame Rate = 30. For AMD: AMD Adrenalin > Gaming > Company of Heroes (or Graphics) > Frame Rate Target Control = 30. If FRTC is not there, set Radeon Chill min = max = 30.
-  Keep `-sync_high`. Do not change anything else. Use the same 4 humans and 4 CPUs on Infantry OP. Play for more than 40 minutes. Play at least two games. One clean game proves little. The 82-minute game earlier that day was clean without a cap. After the game, make sure that the cap held. The average must be 30 or less on every PC:
+  Keep `-sync_high`. Do not change anything else. Use the same 4 humans and 4 CPUs on Infantry OP. Play for more than 40 minutes. Play at least two games. One clean game proves little. The 82-minute game earlier that day was clean without a cap. After the game, make sure that the cap held. The average should be 30 or less on every PC:
 
 ```powershell
 Get-ChildItem "$([Environment]::GetFolderPath('MyDocuments'))\My Games\Company of Heroes Relaunch\LogFiles\warnings.*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | Select-String -Pattern 'Max/Avg:' | Select-Object -Last 1 | ForEach-Object { $_.Line.Trim() }
